@@ -394,8 +394,10 @@ async function boot(){
 function renderVenues(){
   $('venues').innerHTML=venues.map(v=>`<button class="chip ${v.id===venue?'on':''}" data-v="${v.id}">⚽ ${v.name}</button>`).join('');
   document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{
-    venue=b.dataset.v;selected=null;$('form').style.display='none';renderVenues();ev('venue_view');
+    const venueRequest=++venueRequestId;
+    venue=b.dataset.v;slots=[];lastClickedSponsor=null;hideBookingDock();$('slots').innerHTML='';selected=null;$('form').style.display='none';renderVenues();ev('venue_view');
     const r=await sb.rpc('pitch_public_booking_config',{p_venue:venue});
+    if(venueRequest!==venueRequestId)return;
     if(!r.error){sponsors=r.data.sponsors||[];selectedVenueInfo=r.data.selected_venue||null;showVenueLocation(selectedVenueInfo);renderVenueInfo()}
     renderSponsors();await loadSlots();
   });
@@ -407,7 +409,10 @@ function renderDays(){
   $('days').innerHTML=a.join('');
   document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{date=new Date(b.dataset.date+'T12:00:00');selected=null;$('form').style.display='none';renderDays();ev('date_view');loadSlots();});
 }
+let slotRequestId=0,venueRequestId=0;
 async function loadSlots(){
+  const request=++slotRequestId,requestedVenue=venue,requestedDay=ymd(date);
+  slots=[];
   hideBookingDock();
   if(!venue){slots=[];selected=null;$('form').style.display='none';$('slots').innerHTML='';$('slotStatus').style.display='block';$('slotStatus').textContent='الحجز الأونلاين غير متاح حالياً';return;}
   $('slotStatus').style.display='block';$('slotStatus').textContent='جارٍ تحميل مواعيد اليوم التشغيلي…';$('slots').innerHTML='';
@@ -416,6 +421,7 @@ async function loadSlots(){
     sb.rpc('pitch_public_availability',{p_venue:venue,p_date:ymd(date)}),
     sb.rpc('pitch_public_availability',{p_venue:venue,p_date:ymd(next)})
   ]);
+  if(request!==slotRequestId || requestedVenue!==venue || requestedDay!==ymd(date))return;
   if(a.error||b.error){$('slotStatus').textContent='تعذر تحميل المواعيد';return}
   const first=(a.data?.slots||[]).filter(x=>Number(x.hour)>=6).map(x=>({...x,calendar_date:ymd(date),op_hour:Number(x.hour)}));
   const after=(b.data?.slots||[]).filter(x=>Number(x.hour)<6).map(x=>({...x,calendar_date:ymd(next),op_hour:Number(x.hour)+24}));
