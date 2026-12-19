@@ -1,9 +1,9 @@
--- Roll back only the event allowlist; do not delete already recorded events.
+-- Restore the original analytics allowlist. Previously recorded events are preserved.
 BEGIN;
-SET LOCAL lock_timeout = '5s';
+SET LOCAL lock_timeout='5s';
 DO $guard$ BEGIN
- IF md5(pg_get_functiondef('public.pitch_public_event(text,text,text,integer,text,text,text,text,text,text,jsonb)'::regprocedure)) NOT IN ('7073dc6cf1a99f4335ec3ada5fa64e49','2c1780869c2b994479516bb7e2a9d06b') THEN
-  RAISE EXCEPTION 'Unexpected live analytics function definition; stop and re-review';
+ IF md5(pg_get_functiondef('public.pitch_public_event(text,text,text,integer,text,text,text,text,text,text,jsonb)'::regprocedure)) NOT IN ('7073dc6cf1a99f4335ec3ada5fa64e49','7ed6c0e40a5a72fc2171b34feb71d7a5') THEN
+  RAISE EXCEPTION 'Unexpected live RPC definition; stop and re-review';
  END IF;
 END $guard$;
 CREATE OR REPLACE FUNCTION public.pitch_public_event(p_event_type text DEFAULT NULL::text, p_venue text DEFAULT NULL::text, p_date_key text DEFAULT NULL::text, p_hour integer DEFAULT NULL::integer, p_sponsor_code text DEFAULT NULL::text, p_visit_id text DEFAULT NULL::text, p_referrer text DEFAULT NULL::text, p_utm_source text DEFAULT NULL::text, p_utm_medium text DEFAULT NULL::text, p_utm_campaign text DEFAULT NULL::text, p_meta jsonb DEFAULT '{}'::jsonb)

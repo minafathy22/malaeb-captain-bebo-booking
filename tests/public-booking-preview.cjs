@@ -49,8 +49,8 @@ const checked=(label)=>{pass++;console.log('PASS',label)};
  async function waitForSlots(page,v,d){await page.waitForFunction(({v,d})=>venue===v&&slots.length&&ymd(date)===d&&slots.every(x=>x.price==={rey:300,shobra_big:350,shobra_small:200}[v]),{v,d},{timeout:6000})}
  const a=await setup();let p=a.page;await ready(p);
  let calls=await p.evaluate(()=>mock.calls);
- assert.equal(calls[0].name,'pitch_public_event');assert.equal(calls[0].args.p_event_type,'page_view');
- assert.equal(calls[0].args.p_venue,null);assert.ok(await p.evaluate(()=>mock.events.some(e=>e.p_event_type==='page_ready')));
+ assert.equal(calls[0].name,'pitch_public_event');assert.equal(calls[0].args.p_event_type,'page_entry');
+ assert.equal(calls[0].args.p_venue,null);assert.equal(await p.evaluate(()=>mock.events.filter(e=>e.p_event_type==='page_view').length),1);assert.equal(await p.evaluate(()=>mock.events.find(e=>e.p_event_type==='page_view').p_venue),'rey');assert.ok(await p.evaluate(()=>mock.events.some(e=>e.p_event_type==='page_ready')));
  assert.equal(await p.locator('[data-v]').count(),3);assert.equal(await p.locator('#rememberConsent').isChecked(),false);
  checked('Entry event precedes config; ready separate; all 3 venues only; consent off by default');
  // Venue response race: stale config AND stale slots must be discarded

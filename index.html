@@ -294,7 +294,8 @@ const $=x=>document.getElementById(x);
 const LIVE_HOSTS=new Set(['publicbooking.vercel.app','publicbooking-mal3ab.vercel.app','publicbooking-git-v1009-mal3ab.vercel.app']);
 const Q=new URLSearchParams(location.search);
 const DEMO=!LIVE_HOSTS.has(location.hostname)||Q.get('demo')==='1';
-const APP_VERSION='public-booking-2026-12-stability';
+const APP_VERSION='public-booking-2026-12-readiness';
+const cairoFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
 function makeDemoClient(){
   const pitches=[{id:'rey',name:'ملعب الري',address:'ملعب الري بالمظلات'},{id:'shobra_big',name:'شبرا القومية الكبير',address:'ملعب شبرا القومية'},{id:'shobra_small',name:'شبرا القومية الصغير',address:'ملعب شبرا القومية'}];
   const rates={rey:300,shobra_big:350,shobra_small:200};
@@ -335,12 +336,13 @@ function bookingShareUrl(v,day,h){const u=new URL(PUBLIC_SHARE_BASE);if(v)u.sear
 function clearRememberedCustomer(){try{if(!DEMO)localStorage.removeItem('cb_customer')}catch{}$('name').value='';$('phone').value='';$('rememberConsent').checked=false;}
 
 function cairoParts(now=new Date()){
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now);
+ const parts=cairoFormatter.formatToParts(now);
  return Object.fromEntries(parts.filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
 }
 function cairoCalendarToday(){const x=cairoParts();return new Date(x.year,x.month-1,x.day,12)}
 function operatingToday(){const d=cairoCalendarToday();if(cairoParts().hour<6)d.setDate(d.getDate()-1);return d}
 function cairoBounds(){const d=cairoCalendarToday(),max=new Date(d);max.setDate(max.getDate()+14);return {today:ymd(d),max:ymd(max)}}
+function isPastSlot(slot){if(!slot)return false;const now=cairoParts(),today=ymd(new Date(now.year,now.month-1,now.day,12));return slot.calendar_date<today||(slot.calendar_date===today&&Number(slot.hour)<=now.hour)}
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dk=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const fh=h=>`${h%12||12}:00 ${h>=12&&h<24?'م':'ص'}`;
@@ -479,7 +481,7 @@ async function loadVenueConfig(v,epoch){
  }catch{/* optional venue metadata must not stop slot discovery */}
 }
 async function boot(){
- const started=performance.now();ev('page_view',null,null,{phase:'entry'},{venue:null,date:new Date(date)});
+ const started=performance.now();ev('page_entry',null,null,{phase:'entry'},{venue:null,date:new Date(date)});
  if(!sb)throw new Error('SDK_UNAVAILABLE');
  const {data,error}=await sb.rpc('pitch_public_booking_config',{p_venue:null});if(error)throw error;
  venues=(data?.venues||[]).filter(v=>v&&typeof v.id==='string');sponsors=data?.sponsors||[];
@@ -492,7 +494,7 @@ async function boot(){
  const [ready]=await Promise.all([loadSlots(),loadVenueConfig(v,epoch)]);
  if(ready&&v===venue&&day===ymd(date)&&epoch===venueGeneration){
   if(requestHour!==null&&/^\d{1,2}$/.test(requestHour)){const sh=Number(requestHour),match=slots.find(x=>Number(x.hour)===sh&&x.calendar_date===sharedDate&&x.available);if(match&&!submitting)choose(match.op_hour)}
- }else if(!v){ev('page_ready',null,null,{load_ms:Math.round(performance.now()-started),no_venues:true},{venue:null,date:new Date(date)})}
+ }else if(!v&&!pageReadyLogged){pageReadyLogged=true;const metrics={load_ms:Math.round(performance.now()-started),no_venues:true};ev('page_ready',null,null,metrics,{venue:null,date:new Date(date)});ev('page_view',null,null,metrics,{venue:null,date:new Date(date)})}
 }
 async function switchVenue(v,desiredHour=null,desiredDay=null){
  if(submitting||!venues.some(x=>x.id===v))return false;
@@ -521,7 +523,7 @@ async function fetchSlots(v,d){
  const list=[];
  for(const {part,result} of responses){
   if(result.error||!result.data||result.data.venue!==v||result.data.date!==part.day)throw new Error('AVAILABILITY_FAILED');
-  for(const x of result.data.slots||[]){const h=Number(x.hour);if(!Number.isInteger(h)||h<0||h>23||(part.after?h>=6:h<6))continue;list.push({...x,hour:h,calendar_date:part.day,op_hour:h+(part.after?24:0)})}
+  for(const x of result.data.slots||[]){const h=Number(x.hour);if(!Number.isInteger(h)||h<0||h>23||(part.after?h>=6:h<6))continue;const slot={...x,hour:h,calendar_date:part.day,op_hour:h+(part.after?24:0)};if(isPastSlot(slot))slot.available=false;list.push(slot)}
  }
  return {slots:list.sort((a,b)=>a.op_hour-b.op_hour),partial:requests.length<2};
 }
@@ -536,7 +538,7 @@ async function loadSlots(){
   slots=res.slots;$('slotStatus').style.display=slots.length?'none':'block';if(!slots.length)showSlotStatus('مفيش مواعيد معروضة في اليوم ده.');
   if(res.partial&&ymd(d)>=cairoBounds().today){$('availabilityNote').textContent='مواعيد بعد منتصف الليل خارج مدى الحجز الحالي.';$('availabilityNote').hidden=false}
   ev('availability_loaded',null,null,{load_ms:Math.round(performance.now()-started),available_count:slots.filter(x=>x.available).length,slot_count:slots.length});
-  renderSlots();if(!pageReadyLogged){pageReadyLogged=true;ev('page_ready',null,null,{load_ms:Math.round(performance.now()-pageStarted)})}return true;
+  renderSlots();if(!pageReadyLogged){pageReadyLogged=true;const metrics={load_ms:Math.round(performance.now()-pageStarted)};ev('page_ready',null,null,metrics);ev('page_view',null,null,{...metrics,phase:'legacy_ready'})}return true;
  }catch{
   if(generation!==slotGeneration||v!==venue||ymd(d)!==ymd(date))return false;
   showSlotStatus('تعذر تحميل المواعيد، حاول تاني.',true);
@@ -550,16 +552,17 @@ function renderSlots(){
     const icon=period==='نهار'?'☀️':period==='مساء'?'🌙':'🌘';
     const head=period!==lastPeriod?`<div class="slot-period">${icon} ${period}</div>`:'';
     lastPeriod=period;
-    return head+`<button class="slot ${!s.available?'off':selected===s.op_hour?'on':''}" data-h="${s.op_hour}" aria-pressed="${selected===s.op_hour?'true':'false'}" aria-label="${esc(hourRange(Number(s.hour)))}، ${s.available?Number(s.price).toLocaleString('en-US')+' جنيه':'محجوز'}"><span class="slot-range"><bdi>${hourRange(Number(s.hour))}</bdi></span><small>${s.available?Number(s.price).toLocaleString('en-US')+' ج':'محجوز'}</small></button>`;
+    const past=isPastSlot(s),available=s.available&&!past,label=past?'انتهى الميعاد':available?Number(s.price).toLocaleString('en-US')+' ج':'غير متاح';
+    return head+`<button class="slot ${!available?'off':selected===s.op_hour?'on':''}" data-h="${s.op_hour}" aria-pressed="${selected===s.op_hour?'true':'false'}" aria-label="${esc(hourRange(Number(s.hour)))}، ${label}"><span class="slot-range"><bdi>${hourRange(Number(s.hour))}</bdi></span><small>${label}</small></button>`;
   }).join('');
   document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{
     const h=Number(b.dataset.h),x=slots.find(z=>z.op_hour===h);
-    if(submitting)return;if(x?.available)choose(h); else {if(!x)return;selected=null;document.querySelectorAll('.slot.on').forEach(el=>{el.classList.remove('on');el.setAttribute('aria-pressed','false')});$('form').style.display='none';hideBookingDock();updateWhatsApp();ev('unavailable_slot_selected',h,null,{calendar_date:x.calendar_date});showRecovery(h,true);}
+    if(submitting||!x)return;if(isPastSlot(x)){selected=null;hideBookingDock();$('form').style.display='none';updateWhatsApp();renderSlots();showSlotStatus('الميعاد انتهى، اختار موعدًا من المواعيد المتاحة.');return}if(x.available)choose(h); else {selected=null;document.querySelectorAll('.slot.on').forEach(el=>{el.classList.remove('on');el.setAttribute('aria-pressed','false')});$('form').style.display='none';hideBookingDock();updateWhatsApp();ev('unavailable_slot_selected',h,null,{calendar_date:x.calendar_date});showRecovery(h,true);}
   });
   showRecovery(null,false);
 }
 function nearestAvailable(h=null,limit=4){
-  const available=slots.filter(x=>x.available);
+  const available=slots.filter(x=>x.available&&!isPastSlot(x));
   if(h===null)return available.slice(0,limit);
   return available.sort((a,b)=>Math.abs(a.op_hour-h)-Math.abs(b.op_hour-h)).slice(0,limit);
 }
@@ -567,7 +570,7 @@ function showRecovery(wanted=null,explicit=false){
   const host=$('recovery');if(!host)return;const recoveryId=++recoveryGeneration;
   const free=nearestAvailable(wanted,4);
   if(!explicit){
-    const n=slots.filter(x=>x.available).length;
+    const n=slots.filter(x=>x.available&&!isPastSlot(x)).length;
     host.innerHTML=n?`<div class="avail-count">✅ متاح ${n} موعد في اليوم التشغيلي</div>`:`<div class="recovery-title">😔 مفيش موعد متاح في اليوم التشغيلي ده</div><div class="muted">نكمل الرحلة بدل ما تبدأ من الأول.</div><div class="next-day"><button class="next-btn" id="nextDayBtn">شوف اليوم التشغيلي التالي ←</button></div>`;
     if(!n&&$('nextDayBtn'))$('nextDayBtn').onclick=showNextOperatingDay;
     return;
@@ -587,13 +590,14 @@ function showRecovery(wanted=null,explicit=false){
 }
 
 async function showOtherVenues(wanted,button,results,generation){
- if(submitting)return;
+ if(submitting||isPastSlot(wanted))return;
  const originalVenue=venue,originalDate=new Date(date),day=ymd(originalDate);
  button.disabled=true;results.textContent='بندور على نفس الميعاد…';
  ev('alternative_search',wanted.op_hour,null,{kind:'other_venues'});
  const others=venues.filter(v=>v.id!==originalVenue);
  const rs=await Promise.all(others.map(async v=>{try{const r=await sb.rpc('pitch_public_availability',{p_venue:v.id,p_date:wanted.calendar_date});if(r.error||r.data?.venue!==v.id||r.data?.date!==wanted.calendar_date)return {v,error:true};return {v,slot:(r.data.slots||[]).find(x=>Number(x.hour)===wanted.hour&&x.available)}}catch{return {v,error:true}}}));
  if(generation!==recoveryGeneration||venue!==originalVenue||ymd(date)!==day||!results.isConnected)return;
+ if(isPastSlot(wanted)){results.textContent='الميعاد انتهى. اختر موعدًا آخر.';button.disabled=false;return}
  results.textContent='';const matches=rs.filter(x=>x.slot);
  if(!matches.length)results.textContent=rs.some(x=>x.error)?'مش قادرين نتحقق من كل الملاعب دلوقتي. حاول تاني.':'مفيش نفس الميعاد متاح في الملاعب التانية.';
  for(const item of matches){const b=document.createElement('button');b.type='button';b.className='alt-btn';b.textContent=item.v.name+' · '+hourRange(wanted.hour)+' · '+Number(item.slot.price).toLocaleString('en-US')+' ج';b.onclick=()=>{ev('alternative_selected',wanted.op_hour,null,{kind:'other_venues',destination_venue:item.v.id});switchVenue(item.v.id,wanted.op_hour,day)};results.append(b)}
@@ -605,7 +609,7 @@ async function showNextOperatingDay(){
  date=next;invalidateSlots();renderDays();ev('date_view');await loadSlots();$('slots').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function captureInterest(opHour,btn){
-  const x=slots.find(z=>z.op_hour===opHour);if(!x)return;
+  const x=slots.find(z=>z.op_hour===opHour);if(!x||isPastSlot(x))return;
   const host=$('recovery');if(!host)return;
   if($('interestCapture'))return;
   host.insertAdjacentHTML('beforeend',`<div class="interest-box" id="interestCapture">
@@ -617,6 +621,7 @@ function captureInterest(opHour,btn){
   $('interestPhone').oninput=e=>e.target.value=phoneDigits(e.target.value);
   $('interestCancel').onclick=()=>{const z=$('interestCapture');if(z)z.remove()};
   $('interestSave').onclick=async()=>{
+    if(isPastSlot(x)){await loadSlots();showSlotStatus('الميعاد انتهى، اختار موعدًا آخر.');return}
     const name=$('interestName').value.trim(),phone=normPhone($('interestPhone').value);
     if(!name)return alert('اكتب اسمك');
     if(!/^01\d{9}$/.test(phone))return alert('راجع رقم الموبايل');
@@ -627,9 +632,9 @@ function captureInterest(opHour,btn){
     if(btn.isConnected){btn.disabled=true;btn.classList.add('done');btn.textContent='✓ سجلنا اهتمامك وهنتواصل لو الميعاد فضي';capture.remove()}
   };
 }
-function freeSpan(h){let n=0;for(let x=h;x<h+6;x++){const s=slots.find(z=>z.op_hour===x);if(!s||!s.available)break;n++}return n}
+function freeSpan(h){let n=0;for(let x=h;x<h+6;x++){const s=slots.find(z=>z.op_hour===x);if(!s||!s.available||isPastSlot(s))break;n++}return n}
 function choose(h){
-  if(submitting||!slots.find(x=>x.op_hour===h&&x.available))return;selected=h;const chosen=slots.find(x=>x.op_hour===h);ev('slot_selected',h);renderSlots();
+  if(submitting||!slots.find(x=>x.op_hour===h&&x.available&&!isPastSlot(x)))return;selected=h;const chosen=slots.find(x=>x.op_hour===h);ev('slot_selected',h);renderSlots();
   const mx=freeSpan(h);$('duration').innerHTML=Array.from({length:mx},(_,i)=>`<option value="${i+1}">${i+1} ساعة</option>`).join('');
   $('duration').value=1;$('form').style.display='block';clearField('name');clearField('phone');notifySubmit();ev('booking_started',h);updateSummary();
   $('form').scrollIntoView({behavior:'smooth',block:'start'});
@@ -661,6 +666,7 @@ $('submit').onclick=async()=>{
  const bad=[];if(!name){setFieldError('name','اكتب اسمك');bad.push('name')}if(!/^01\d{9}$/.test(phone)){setFieldError('phone','اكتب رقم موبايل مصري صحيح (11 رقم، يبدأ بـ 01).');bad.push('phone')}
  if(bad.length){ev('booking_validation_error',selected,null,{fields:bad});$(bad[0]).focus();return}
  const chosen=slots.find(x=>x.op_hour===selected),ctx=trackContext(),opHour=selected,sponsor=lastClickedSponsor;
+ if(chosen&&isPastSlot(chosen)){await loadSlots();showSlotStatus('الميعاد انتهى. اختار موعدًا متاحًا من القائمة.');return}
  if(!chosen||!chosen.available||!Number.isInteger(span)||span<1||span>freeSpan(opHour)){notifySubmit('اختار ميعاد متاح ومدة صحيحة.');return}
  const args={p_venue:ctx.venue,p_date:chosen.calendar_date,p_hour:Number(chosen.hour),p_span:span,p_name:name,p_phone:phone,p_details:$('details').value.trim()||null,p_sponsor_code:sponsor||null};
  const eventMeta={span,calendar_date:chosen.calendar_date,...analyticsSession()};
