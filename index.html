@@ -11,6 +11,8 @@
 <meta property="og:description" content="شوف المواعيد المتاحة، اختار الملعب والساعة، وابعت طلب حجزك.">
 <meta property="og:url" content="https://publicbooking.vercel.app/">
 <meta name="twitter:card" content="summary">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"SportsActivityLocation","@id":"https://publicbooking.vercel.app/#rey","name":"ملعب الري - ملاعب كابتن بيبو","url":"https://publicbooking.vercel.app/?venue=rey","address":{"@type":"PostalAddress","streetAddress":"ملعب الري بالمظلات","addressLocality":"القاهرة","addressCountry":"EG"},"hasMap":"https://maps.app.goo.gl/MCXKH4Xe4TGNdcVD7"},{"@type":"SportsActivityLocation","@id":"https://publicbooking.vercel.app/#shobra_big","name":"شبرا القومية الكبير - ملاعب كابتن بيبو","url":"https://publicbooking.vercel.app/?venue=shobra_big","address":{"@type":"PostalAddress","streetAddress":"ملعب شبرا القومية","addressLocality":"القاهرة","addressCountry":"EG"},"hasMap":"https://maps.app.goo.gl/h5TjGEyaQPYFGiEt7"},{"@type":"SportsActivityLocation","@id":"https://publicbooking.vercel.app/#shobra_small","name":"شبرا القومية الصغير - ملاعب كابتن بيبو","url":"https://publicbooking.vercel.app/?venue=shobra_small","address":{"@type":"PostalAddress","streetAddress":"ملعب شبرا القومية","addressLocality":"القاهرة","addressCountry":"EG"},"hasMap":"https://maps.app.goo.gl/h5TjGEyaQPYFGiEt7"}]}</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <meta name="theme-color" content="#0b7a3b">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -227,7 +229,17 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.has-selection .loc-float{bottom:calc(150px + env(safe-area-inset-bottom))}
 .slot .slot-range{font-size:.85rem;line-height:1.65;white-space:nowrap}.slot .slot-range bdi{unicode-bidi:isolate}
 @media(max-width:350px){.dock-inner{gap:7px}.dock-action button{padding:10px 8px;font-size:.74rem}}
+/* Focused conversion improvements, using existing colors and type. */
+.field-error{color:#ffd2c1;font-size:.78rem;margin:5px 0 10px;line-height:1.5}
+.field-error[hidden]{display:none}input[aria-invalid="true"]{border-color:#f99b86;outline:1px solid #f99b86}
+.preview-notice{padding:10px 14px;background:#ffe0a3;color:#2b220b;text-align:center;font:700 .8rem var(--font);line-height:1.6}
+.preview-notice[hidden]{display:none}
+.retry-button,.other-venues-btn{border:1px solid var(--turf-line);background:#123221;color:var(--chalk);padding:10px 12px;border-radius:10px;cursor:pointer;font:700 .8rem var(--font);margin-top:7px}
+.other-venue-results{margin-top:8px}.other-venue-results .alt-btn{white-space:normal;text-align:right}
+.availability-note{font-size:.74rem;color:var(--chalk-dim);margin:6px 0}
+#phone{direction:ltr;text-align:right}
 </style></head><body>
+<div id="previewNotice" class="preview-notice" hidden>نسخة تجريبية — المواعيد والأسعار للعرض فقط. لا تُرسل حجوزات أو رسائل حقيقية.</div>
 
 <header class="hero"><div class="hero-inner"><span class="hero-kicker">الكورة تجمعنا</span><h1 class="brand">⚽ ملاعب كابتن بيبو</h1><p>لمّ فريقك… واختار ميعادكم</p><a class="hero-book" href="#bookingStart">شوف المواعيد المتاحة ←</a><div class="hero-note">اختار الميعاد · ابعت طلبك · استنى تأكيد الملعب</div></div></header>
 
@@ -243,7 +255,7 @@ body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.
     <div class="days" id="days"></div>
     <div id="slotStatus" class="status" role="status" aria-live="polite">جارٍ تحميل المواعيد…</div>
     <div class="slots" id="slots"></div>
-    <div id="recovery" class="recovery"></div>
+    <div id="availabilityNote" class="availability-note" hidden></div><div id="recovery" class="recovery"></div>
   </section>
 
   <!-- Ad slot 2: strip — between decision (day/slot) and commitment (form), one item, low-friction -->
@@ -255,10 +267,10 @@ body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.
     <div class="booking-trust"><span class="trust-pill">🔒 بدون دفع دلوقتي</span><span class="trust-pill">⚡ الطلب في أقل من دقيقة</span></div>
     <div class="summary" id="summary"></div>
     <label for="duration">مدة الحجز</label><select id="duration"></select>
-    <div class="confidence"><b>⏳ ده طلب حجز — مش تأكيد نهائي لسه</b><span>بعد الإرسال هنستلم طلبك، والإدارة هتراجعه. الحجز يبقى مؤكد فقط بعد موافقة الملعب.</span></div><label for="name">الاسم</label><input id="name" autocomplete="name" placeholder="اسمك">
-    <label for="phone">رقم الموبايل</label><input id="phone" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx"><div class="remember-note"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rememberConsent" style="width:auto;min-height:20px"> احفظ اسمي ورقمي على الجهاز لمدة 90 يوم لتسريع الحجز الجاي (اختياري)</label> <button type="button" id="forgetCustomer" style="background:none;color:#f8cc58;border:0;text-decoration:underline;font:inherit;cursor:pointer">امسح بياناتي من الجهاز</button></div>
-    <details><summary>+ عندك ملاحظة؟</summary><textarea id="details" placeholder="اكتبها هنا"></textarea></details>
-    <button class="btn" id="submit">إرسال طلب الحجز</button>
+    <div class="confidence"><b>⏳ ده طلب حجز — مش تأكيد نهائي لسه</b><span>بعد الإرسال هنستلم طلبك، والإدارة هتراجعه. الحجز يبقى مؤكد فقط بعد موافقة الملعب.</span></div><label for="name">الاسم</label><input id="name" autocomplete="name" maxlength="80" placeholder="اسمك" aria-describedby="nameError"><p id="nameError" class="field-error" role="status" hidden></p>
+    <label for="phone">رقم الموبايل</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="16" placeholder="01xxxxxxxxx" aria-describedby="phoneError"><p id="phoneError" class="field-error" role="status" hidden></p><div class="remember-note"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="rememberConsent" style="width:auto;min-height:20px"> احفظ اسمي ورقمي وآخر ملعب على الجهاز لمدة 90 يوم (اختياري)</label> <button type="button" id="forgetCustomer" style="background:none;color:#f8cc58;border:0;text-decoration:underline;font:inherit;cursor:pointer">امسح بياناتي من الجهاز</button></div>
+    <details><summary>+ عندك ملاحظة؟</summary><textarea id="details" maxlength="500" placeholder="اكتبها هنا"></textarea></details>
+    <button class="btn" id="submit">إرسال طلب الحجز</button><p id="submitNotice" class="field-error" role="status" hidden></p>
     <p class="muted" style="margin-top:8px">الطلب بيتراجع من الإدارة، والحجز يتأكد بعد التواصل معاك.</p>
   </section>
 
@@ -277,17 +289,58 @@ body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.
 
 <script>
 const SUPABASE_URL='https://bmpzccaoxufkdtunppbc.supabase.co',SUPABASE_KEY='sb_publishable_TlTMm6l-AIWnLfQg5sI86A_BN1ADxPH';
-const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY),$=x=>document.getElementById(x);
-const Q=new URLSearchParams(location.search),VISIT=sessionStorage.cb_visit_id||(sessionStorage.cb_visit_id=(crypto.randomUUID?crypto.randomUUID():'v'+Date.now()+Math.random().toString(36).slice(2)));
-const ATTR={referrer:document.referrer||null,source:Q.get('utm_source'),medium:Q.get('utm_medium'),campaign:Q.get('utm_campaign')};
+
+const $=x=>document.getElementById(x);
+const LIVE_HOSTS=new Set(['publicbooking.vercel.app','publicbooking-mal3ab.vercel.app','publicbooking-git-v1009-mal3ab.vercel.app']);
+const Q=new URLSearchParams(location.search);
+const DEMO=!LIVE_HOSTS.has(location.hostname)||Q.get('demo')==='1';
+const APP_VERSION='public-booking-2026-12-stability';
+function makeDemoClient(){
+  const pitches=[{id:'rey',name:'ملعب الري',address:'ملعب الري بالمظلات'},{id:'shobra_big',name:'شبرا القومية الكبير',address:'ملعب شبرا القومية'},{id:'shobra_small',name:'شبرا القومية الصغير',address:'ملعب شبرا القومية'}];
+  const rates={rey:300,shobra_big:350,shobra_small:200};
+  const booked={rey:[17,20,22],shobra_big:[18,21,23],shobra_small:[19,21,23]};
+  const consumed=new Set();
+  const demoSlots=(v,d)=>Array.from({length:24},(_,hour)=>({hour,price:rates[v],available:!booked[v]?.includes(hour)&&!consumed.has(v+'|'+d+'|'+hour)}));
+  return {rpc:async (name,args={})=>{
+    if(name==='pitch_public_event')return {data:null,error:null};
+    if(name==='pitch_public_booking_config')return {data:{venues:pitches.map(({id,name})=>({id,name})),selected_venue:pitches.find(v=>v.id===args.p_venue)||null,sponsors:[],horizon_days:14},error:null};
+    if(name==='pitch_public_availability'){
+      if(!pitches.some(p=>p.id===args.p_venue))return {data:null,error:{message:'VENUE_NOT_FOUND'}};
+      const range=cairoBounds();if(args.p_date<range.today||args.p_date>range.max)return {data:null,error:{message:'DATE_OUT_OF_RANGE'}};
+      const slots=demoSlots(args.p_venue,args.p_date).map(x=>({...x,available:x.available&&!(args.p_date===range.today&&x.hour<=cairoParts().hour)}));
+      return {data:{venue:args.p_venue,date:args.p_date,slots},error:null};
+    }
+    if(name==='pitch_public_submit_booking'){
+      const cal=new Date(args.p_date+'T12:00:00');let total=0,keys=[];
+      for(let i=0;i<args.p_span;i++){const h=args.p_hour+i,d=new Date(cal);d.setDate(d.getDate()+Math.floor(h/24));const k=args.p_venue+'|'+ymd(d)+'|'+h%24;if(!demoSlots(args.p_venue,ymd(d)).find(x=>x.hour===h%24)?.available)return {data:null,error:{message:'SLOT_TAKEN'}};keys.push(k);total+=rates[args.p_venue];}
+      keys.forEach(k=>consumed.add(k));return {data:{id:'demo-request',price:total},error:null};
+    }
+    if(name==='pitch_public_capture_interest')return {data:{demo:true},error:null};
+    return {data:null,error:{message:'DEMO_UNSUPPORTED_RPC'}};
+  }};
+}
+const sb=DEMO?makeDemoClient():window.supabase?.createClient(SUPABASE_URL,SUPABASE_KEY);
+if(DEMO){$('previewNotice').hidden=false;document.querySelector('meta[name="robots"]').content='noindex,nofollow';const wa=document.querySelector('.wa-float');wa.href='#';wa.removeAttribute('target');}
+function visitKey(){try{let id=sessionStorage.getItem('cb_visit_id');if(id)return id;id=crypto.randomUUID?crypto.randomUUID():'v'+Date.now()+Math.random().toString(36).slice(2);sessionStorage.setItem('cb_visit_id',id);return id}catch{return 'v'+Date.now()+Math.random().toString(36).slice(2)}}
+const VISIT=DEMO?'demo-visit':visitKey();
+function safeReferrer(){try{return document.referrer?new URL(document.referrer).origin:null}catch{return null}}
+const ATTR={referrer:safeReferrer(),source:Q.get('utm_source'),medium:Q.get('utm_medium'),campaign:Q.get('utm_campaign')};
 const DAYS=['الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-let venues=[],venue=null,date=new Date(),slots=[],selected=null,sponsors=[],lastClickedSponsor=null,selectedVenueInfo=null;
-try{lastClickedSponsor=sessionStorage.cb_last_sponsor||null}catch{}
-const PUBLIC_SHARE_BASE='https://publicbooking.vercel.app/';
+let venues=[],venue=null,date=operatingToday(),slots=[],selected=null,sponsors=[],lastClickedSponsor=null,selectedVenueInfo=null;
+let slotGeneration=0,venueGeneration=0,recoveryGeneration=0,submitting=false,pageReadyLogged=false;const pageStarted=performance.now();
+try{if(!DEMO)lastClickedSponsor=sessionStorage.cb_last_sponsor||null}catch{}
+const PUBLIC_SHARE_BASE=DEMO?location.origin+'/':'https://publicbooking.vercel.app/';
 const analyticsSession=()=>({visit_id:VISIT,source:ATTR.source||'direct',medium:ATTR.medium||null,campaign:ATTR.campaign||null});
 function bookingShareUrl(v,day,h){const u=new URL(PUBLIC_SHARE_BASE);if(v)u.searchParams.set('venue',v);if(day)u.searchParams.set('date',day);if(Number.isInteger(h))u.searchParams.set('hour',String(h));return u.toString()}
-function clearRememberedCustomer(){try{localStorage.removeItem('cb_customer')}catch{}$('name').value='';$('phone').value='';}
+function clearRememberedCustomer(){try{if(!DEMO)localStorage.removeItem('cb_customer')}catch{}$('name').value='';$('phone').value='';$('rememberConsent').checked=false;}
 
+function cairoParts(now=new Date()){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'}).formatToParts(now);
+ return Object.fromEntries(parts.filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+}
+function cairoCalendarToday(){const x=cairoParts();return new Date(x.year,x.month-1,x.day,12)}
+function operatingToday(){const d=cairoCalendarToday();if(cairoParts().hour<6)d.setDate(d.getDate()-1);return d}
+function cairoBounds(){const d=cairoCalendarToday(),max=new Date(d);max.setDate(max.getDate()+14);return {today:ymd(d),max:ymd(max)}}
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const dk=d=>`${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
 const fh=h=>`${h%12||12}:00 ${h>=12&&h<24?'م':'ص'}`;
@@ -298,9 +351,36 @@ function hourRange(start,span=1){
 }
 function hideBookingDock(){ $('bookingDock').hidden=true;document.body.classList.remove('has-selection') }
 $('dockContinue').onclick=()=>{if(selected===null)return;$('form').scrollIntoView({behavior:'smooth',block:'start'});$('name').focus({preventScroll:true})};
-const ev=(t,h=null,sp=null,meta={})=>sb.rpc('pitch_public_event',{p_event_type:t,p_venue:venue,p_date_key:dk(date),p_hour:h,p_sponsor_code:sp,p_visit_id:VISIT,p_referrer:ATTR.referrer,p_utm_source:ATTR.source,p_utm_medium:ATTR.medium,p_utm_campaign:ATTR.campaign,p_meta:meta}).then(()=>{}).catch(()=>{});
-function normPhone(v){let p=String(v||'').replace(/\D/g,'');if(p.startsWith('0020'))p=p.slice(4);else if(p.startsWith('20')&&p.length>=12)p=p.slice(2);if(p.length===10&&p.startsWith('1'))p='0'+p;return p}
 
+function ev(t,h=null,sp=null,meta={},context={}){
+ const eventVenue=Object.hasOwn(context,'venue')?context.venue:venue;
+ const eventDate=context.date||date;
+ const hour=h===null?null:((Number(h)%24)+24)%24;
+ const chosen=h===null?null:slots.find(x=>x.op_hour===Number(h));
+ const payload={p_event_type:t,p_venue:eventVenue,p_date_key:dk(eventDate),p_hour:hour,p_sponsor_code:sp,p_visit_id:VISIT,p_referrer:ATTR.referrer,p_utm_source:ATTR.source,p_utm_medium:ATTR.medium,p_utm_campaign:ATTR.campaign,p_meta:{version:APP_VERSION,operating_day:ymd(eventDate),...(chosen?{calendar_date:chosen.calendar_date}:{}),...meta}};
+ if(!sb)return Promise.resolve();
+ try{return Promise.resolve(sb.rpc('pitch_public_event',payload)).then(r=>{if(r?.error&&!DEMO)console.warn('Booking analytics event was not recorded:',t)}).catch(()=>{})}catch{return Promise.resolve()}
+}
+function latinDigits(v){return String(v||'').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)-(c.charCodeAt(0)>=0x6f0?0x6f0:0x660)))}
+function phoneDigits(v){return latinDigits(v).replace(/\D/g,'').slice(0,15)}
+function normPhone(v){let p=phoneDigits(v);if(p.startsWith('0020'))p=p.slice(4);else if(p.startsWith('20')&&p.length>=12)p=p.slice(2);if(p.length===10&&p.startsWith('1'))p='0'+p;return p}
+function clearField(id){const el=$(id),msg=$(id+'Error');el?.removeAttribute('aria-invalid');if(msg){msg.hidden=true;msg.textContent=''}}
+function setFieldError(id,message){const el=$(id),msg=$(id+'Error');el.setAttribute('aria-invalid','true');msg.textContent=message;msg.hidden=false}
+function notifySubmit(message=''){const el=$('submitNotice');if(!el)return;el.textContent=message;el.hidden=!message}
+function trackContext(){return {venue,date:new Date(date)}}
+function resetWhatsApp(){const a=document.querySelector('.wa-float');if(a)a.href=DEMO?'#':'https://wa.me/201557547497'}
+function updateWhatsApp(){
+ const a=document.querySelector('.wa-float');if(!a||DEMO)return;
+ const parts=['مساء الخير، عايز أستفسر عن حجز ملعب.'];const vn=venues.find(v=>v.id===venue)?.name;
+ if(vn)parts.push('الملعب: '+vn);
+ const slot=slots.find(s=>s.op_hour===selected);
+ if(slot){const span=Number($('duration')?.value||1);parts.push('التاريخ: '+slot.calendar_date,'الوقت: '+hourRange(selected,span)+(selected%24+span>=24?' (النهاية اليوم التالي)':''));}
+ a.href='https://wa.me/201557547497?text='+encodeURIComponent(parts.join('\n'));
+}
+document.querySelector('.wa-float').addEventListener('click',e=>{
+ ev('whatsapp_click',selected,null,{has_selection:selected!==null});
+ if(DEMO){e.preventDefault();alert('نسخة تجريبية — واتساب لن يتم فتحه.');}
+});
 /* ===== Ads: small, clearly tagged "إعلان", never disguised as booking content =====
    - hero placement -> horizontal rail of small cards (browse-able, not a hard block)
    - mid placement  -> one compact strip (single item, minimal interruption)
@@ -338,7 +418,7 @@ function clearSponsorObservers(){sponsorObserver?.disconnect();sponsorTimers.for
 function bindSponsorClicks(root=document){
  root.querySelectorAll('[data-sp]').forEach(a=>{
   sponsorObserver?.observe(a);
-  a.onclick=()=>{lastClickedSponsor=a.dataset.sp||null;try{sessionStorage.cb_last_sponsor=lastClickedSponsor||''}catch{}ev('sponsor_click',null,a.dataset.sp,{placement:a.dataset.place});};
+  a.onclick=()=>{lastClickedSponsor=a.dataset.sp||null;try{if(!DEMO)sessionStorage.cb_last_sponsor=lastClickedSponsor||''}catch{}ev('sponsor_click',null,a.dataset.sp,{placement:a.dataset.place});};
  });
 }
 function pickSponsor(place,exclude=[]){
@@ -363,65 +443,105 @@ function postBookingSponsor(){
 }
 
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function restoreCustomer(){
- try{const x=JSON.parse(localStorage.getItem('cb_customer')||'{}');if(x.savedAt&&Date.now()-x.savedAt>90*86400000){localStorage.removeItem('cb_customer');return}if(x.name)$('name').value=String(x.name).slice(0,80);if(x.phone)$('phone').value=String(x.phone).replace(/\D/g,'').slice(0,15);if($('rememberConsent'))$('rememberConsent').checked=true}catch{}
+
+function rememberedCustomer(){
+ if(DEMO)return null;
+ try{const x=JSON.parse(localStorage.getItem('cb_customer')||'null');if(!x||!x.savedAt||Date.now()-x.savedAt>90*86400000){localStorage.removeItem('cb_customer');return null}return x}catch{return null}
 }
-function rememberCustomer(name,phone){try{localStorage.setItem('cb_customer',JSON.stringify({name:String(name).slice(0,80),phone:String(phone).slice(0,15),savedAt:Date.now()}))}catch{}}
+function restoreCustomer(){const x=rememberedCustomer();if(!x)return;if(x.name)$('name').value=String(x.name).slice(0,80);if(x.phone)$('phone').value=phoneDigits(x.phone);$('rememberConsent').checked=!!(x.name||x.phone)}
+function rememberCustomer(name,phone,venueId){if(DEMO)return;try{localStorage.setItem('cb_customer',JSON.stringify({name:String(name).slice(0,80),phone:phoneDigits(phone),venue:venueId,savedAt:Date.now()}))}catch{}}
 function renderVenueInfo(){
  const v=selectedVenueInfo||venues.find(x=>x.id===venue)||{};const box=$('venueInfo');if(!box)return;
  const address=v.address||'';box.innerHTML=`<b>⚽ ${esc(v.name||'الملعب')}</b><span>${address?'📍 '+esc(address):'اختار اليوم والميعاد المناسب، وموقع الملعب متاح من زر الخريطة.'}</span>`;box.classList.add('show');
 }
-function resetForRebook(){
- selected=null;$('main').querySelector('.success')?.remove();location.reload();
-}
+
+function resetForRebook(){const u=new URL(PUBLIC_SHARE_BASE);if(venue)u.searchParams.set('venue',venue);location.assign(u.toString())}
 async function shareBooking(text,bookingUrl=location.href){
+ ev('share_clicked',selected,null,{channel:navigator.share?'native':'clipboard'});
+ if(DEMO){alert('نسخة تجريبية — المشاركة لن ترسل رابط حجز حقيقي.');return}
  try{if(navigator.share){await navigator.share({title:'ملاعب كابتن بيبو',text,url:bookingUrl});return}await navigator.clipboard.writeText(text+' '+bookingUrl);alert('اتنسخت تفاصيل طلب الحجز — ابعتها لصحابك على واتساب. الموعد لسه في انتظار التأكيد.')}catch{}
 }
-
 function showVenueLocation(sv){
   const a=$('locFloat');if(!a)return;
   const mapUrl=sv&&sv.map_url&&/^https:\/\//i.test(String(sv.map_url))?String(sv.map_url):null;
   if(mapUrl){a.href=mapUrl;a.classList.add('show');a.setAttribute('aria-label','موقع '+(sv.name||'الملعب'));a.title=sv.address?('موقع الملعب — '+sv.address):'موقع الملعب';}
   else{a.removeAttribute('href');a.classList.remove('show');a.title='';}
 }
+
+function withinOperatingHorizon(d){const today=operatingToday(),max=new Date(today);max.setDate(max.getDate()+14);return d>=today&&d<=max}
+function validDateString(raw){if(!/^\d{4}-\d{2}-\d{2}$/.test(raw||''))return null;const d=new Date(raw+'T12:00:00');return !Number.isNaN(d.getTime())&&ymd(d)===raw?d:null}
+function invalidateSlots(){slotGeneration++;recoveryGeneration++;slots=[];selected=null;$('form').style.display='none';$('slots').innerHTML='';$('recovery').innerHTML='';$('availabilityNote').hidden=true;hideBookingDock();updateWhatsApp()}
+function showSlotStatus(message,retry=false){const el=$('slotStatus');el.style.display='block';el.textContent=message;if(retry){const b=document.createElement('button');b.type='button';b.className='retry-button';b.textContent='حاول تاني';b.onclick=()=>loadSlots();el.append(document.createElement('br'),b)}}
+async function loadVenueConfig(v,epoch){
+ if(!v)return;
+ try{const r=await sb.rpc('pitch_public_booking_config',{p_venue:v});if(epoch!==venueGeneration||v!==venue)return;
+  if(!r.error){sponsors=r.data?.sponsors||[];selectedVenueInfo=r.data?.selected_venue||null;renderSponsors();showVenueLocation(selectedVenueInfo);renderVenueInfo()}
+ }catch{/* optional venue metadata must not stop slot discovery */}
+}
 async function boot(){
-  const {data,error}=await sb.rpc('pitch_public_booking_config',{p_venue:null});if(error)throw error;
-  venues=data.venues||[];sponsors=data.sponsors||[];venue=venues.some(v=>v.id===Q.get('venue'))?Q.get('venue'):(venues[0]?.id||null);const sharedDate=Q.get('date');if(/^\\d{4}-\\d{2}-\\d{2}$/.test(sharedDate||'')){const d=new Date(sharedDate+'T12:00:00');const requestedHour=Number(Q.get('hour'));if(Q.get('hour')!==null&&Number.isInteger(requestedHour)&&requestedHour>=0&&requestedHour<6)d.setDate(d.getDate()-1);const today=new Date();today.setHours(0,0,0,0);const horizon=new Date(today);horizon.setDate(horizon.getDate()+14);if(!Number.isNaN(d.getTime())&&d>=today&&d<=horizon)date=d;}renderVenues();renderDays();renderSponsors();
-  const c=await sb.rpc('pitch_public_booking_config',{p_venue:venue});
-  if(!c.error){sponsors=c.data.sponsors||[];selectedVenueInfo=c.data.selected_venue||null;renderSponsors();showVenueLocation(selectedVenueInfo);renderVenueInfo()}
-  restoreCustomer();$('forgetCustomer').onclick=clearRememberedCustomer;renderVenueInfo();await loadSlots();const sharedHour=Q.get('hour');if(sharedHour!==null&&/^\\d{1,2}$/.test(sharedHour)){const sh=Number(sharedHour);const match=slots.find(x=>Number(x.hour)===sh&&x.calendar_date===sharedDate&&x.available);if(match)choose(match.op_hour)}ev('page_view');
+ const started=performance.now();ev('page_view',null,null,{phase:'entry'},{venue:null,date:new Date(date)});
+ if(!sb)throw new Error('SDK_UNAVAILABLE');
+ const {data,error}=await sb.rpc('pitch_public_booking_config',{p_venue:null});if(error)throw error;
+ venues=(data?.venues||[]).filter(v=>v&&typeof v.id==='string');sponsors=data?.sponsors||[];
+ const wanted=Q.get('venue'),saved=rememberedCustomer()?.venue;
+ venue=venues.find(v=>v.id===wanted)?.id||(!wanted?venues.find(v=>v.id===saved)?.id:null)||venues[0]?.id||null;
+ const sharedDate=Q.get('date'),requestHour=Q.get('hour');let requested=validDateString(sharedDate);
+ if(requested){const h=Number(requestHour);if(requestHour!==null&&/^\d{1,2}$/.test(requestHour)&&h>=0&&h<6)requested.setDate(requested.getDate()-1);if(withinOperatingHorizon(requested))date=requested}
+ renderVenues();renderDays();renderSponsors();renderVenueInfo();restoreCustomer();$('forgetCustomer').onclick=clearRememberedCustomer;updateWhatsApp();
+ const epoch=++venueGeneration;const v=venue,day=ymd(date);
+ const [ready]=await Promise.all([loadSlots(),loadVenueConfig(v,epoch)]);
+ if(ready&&v===venue&&day===ymd(date)&&epoch===venueGeneration){
+  if(requestHour!==null&&/^\d{1,2}$/.test(requestHour)){const sh=Number(requestHour),match=slots.find(x=>Number(x.hour)===sh&&x.calendar_date===sharedDate&&x.available);if(match&&!submitting)choose(match.op_hour)}
+ }else if(!v){ev('page_ready',null,null,{load_ms:Math.round(performance.now()-started),no_venues:true},{venue:null,date:new Date(date)})}
+}
+async function switchVenue(v,desiredHour=null,desiredDay=null){
+ if(submitting||!venues.some(x=>x.id===v))return false;
+ venue=v;selectedVenueInfo=null;sponsors=[];const epoch=++venueGeneration;
+ invalidateSlots();renderVenues();renderVenueInfo();showVenueLocation(null);renderSponsors();updateWhatsApp();ev('venue_view');
+ const day=ymd(date);
+ const [ok]=await Promise.all([loadSlots(),loadVenueConfig(v,epoch)]);
+ if(!ok||epoch!==venueGeneration||v!==venue||day!==ymd(date))return false;
+ if(desiredHour!==null&&(!desiredDay||desiredDay===day)){const x=slots.find(s=>s.op_hour===desiredHour&&s.available);if(x){choose(x.op_hour);return true}else showSlotStatus('الميعاد اتغير، اختار موعد متاح من القائمة.')}
+ return true;
 }
 function renderVenues(){
-  $('venues').innerHTML=venues.map(v=>`<button class="chip ${v.id===venue?'on':''}" data-v="${v.id}">⚽ ${v.name}</button>`).join('');
-  document.querySelectorAll('[data-v]').forEach(b=>b.onclick=async()=>{
-    venue=b.dataset.v;selected=null;$('form').style.display='none';renderVenues();ev('venue_view');
-    const r=await sb.rpc('pitch_public_booking_config',{p_venue:venue});
-    if(!r.error){sponsors=r.data.sponsors||[];selectedVenueInfo=r.data.selected_venue||null;showVenueLocation(selectedVenueInfo);renderVenueInfo()}
-    renderSponsors();await loadSlots();
-  });
+ $('venues').innerHTML=venues.map(v=>'<button type="button" class="chip '+(v.id===venue?'on':'')+'" data-v="'+esc(v.id)+'" aria-pressed="'+(v.id===venue)+'">⚽ '+esc(v.name)+'</button>').join('');
+ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(b.dataset.v!==venue)switchVenue(b.dataset.v)});
 }
 function renderDays(){
-  let a=[];
-  for(let i=0;i<15;i++){let d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);
-    a.push(`<button class="chip ${ymd(d)===ymd(date)?'on':''}" data-date="${ymd(d)}">${i===0?'اليوم':i===1?'بكرة':DAYS[d.getDay()]}<br><small>${d.getDate()} ${MONTHS[d.getMonth()]}</small></button>`);}
-  $('days').innerHTML=a.join('');
-  document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{date=new Date(b.dataset.date+'T12:00:00');selected=null;$('form').style.display='none';renderDays();ev('date_view');loadSlots();});
+ let a=[],today=operatingToday();
+ for(let i=0;i<15;i++){const d=new Date(today);d.setDate(d.getDate()+i);a.push('<button type="button" class="chip '+(ymd(d)===ymd(date)?'on':'')+'" data-date="'+ymd(d)+'" aria-pressed="'+(ymd(d)===ymd(date))+'">'+(i===0?'اليوم':i===1?'بكرة':DAYS[d.getDay()])+'<br><small>'+d.getDate()+' '+MONTHS[d.getMonth()]+'</small></button>')}
+ $('days').innerHTML=a.join('');
+ document.querySelectorAll('[data-date]').forEach(b=>b.onclick=()=>{if(submitting||b.dataset.date===ymd(date))return;const d=validDateString(b.dataset.date);if(!d)return;date=d;invalidateSlots();renderDays();ev('date_view');loadSlots()});
+}
+async function fetchSlots(v,d){
+ const next=new Date(d);next.setDate(next.getDate()+1);const firstDay=ymd(d),nextDay=ymd(next),bounds=cairoBounds();
+ const requests=[{day:firstDay,after:false},{day:nextDay,after:true}].filter(x=>x.day>=bounds.today&&x.day<=bounds.max);
+ const responses=await Promise.all(requests.map(async part=>({part,result:await sb.rpc('pitch_public_availability',{p_venue:v,p_date:part.day})})));
+ const list=[];
+ for(const {part,result} of responses){
+  if(result.error||!result.data||result.data.venue!==v||result.data.date!==part.day)throw new Error('AVAILABILITY_FAILED');
+  for(const x of result.data.slots||[]){const h=Number(x.hour);if(!Number.isInteger(h)||h<0||h>23||(part.after?h>=6:h<6))continue;list.push({...x,hour:h,calendar_date:part.day,op_hour:h+(part.after?24:0)})}
+ }
+ return {slots:list.sort((a,b)=>a.op_hour-b.op_hour),partial:requests.length<2};
 }
 async function loadSlots(){
-  hideBookingDock();
-  if(!venue){slots=[];selected=null;$('form').style.display='none';$('slots').innerHTML='';$('slotStatus').style.display='block';$('slotStatus').textContent='الحجز الأونلاين غير متاح حالياً';return;}
-  $('slotStatus').style.display='block';$('slotStatus').textContent='جارٍ تحميل مواعيد اليوم التشغيلي…';$('slots').innerHTML='';
-  const next=new Date(date);next.setDate(next.getDate()+1);
-  const [a,b]=await Promise.all([
-    sb.rpc('pitch_public_availability',{p_venue:venue,p_date:ymd(date)}),
-    sb.rpc('pitch_public_availability',{p_venue:venue,p_date:ymd(next)})
-  ]);
-  if(a.error||b.error){$('slotStatus').textContent='تعذر تحميل المواعيد';return}
-  const first=(a.data?.slots||[]).filter(x=>Number(x.hour)>=6).map(x=>({...x,calendar_date:ymd(date),op_hour:Number(x.hour)}));
-  const after=(b.data?.slots||[]).filter(x=>Number(x.hour)<6).map(x=>({...x,calendar_date:ymd(next),op_hour:Number(x.hour)+24}));
-  slots=[...first,...after].sort((x,y)=>x.op_hour-y.op_hour);
-  $('slotStatus').style.display=slots.length?'none':'block';
-  renderSlots();
+ const generation=++slotGeneration,v=venue,d=new Date(date),started=performance.now();recoveryGeneration++;
+ slots=[];selected=null;hideBookingDock();$('form').style.display='none';$('slots').innerHTML='';$('recovery').innerHTML='';$('availabilityNote').hidden=true;updateWhatsApp();
+ if(!v){showSlotStatus('الحجز الأونلاين غير متاح حالياً');return false}
+ showSlotStatus('جارٍ تحميل المواعيد…');
+ try{
+  const res=await fetchSlots(v,d);
+  if(generation!==slotGeneration||v!==venue||ymd(d)!==ymd(date))return false;
+  slots=res.slots;$('slotStatus').style.display=slots.length?'none':'block';if(!slots.length)showSlotStatus('مفيش مواعيد معروضة في اليوم ده.');
+  if(res.partial&&ymd(d)>=cairoBounds().today){$('availabilityNote').textContent='مواعيد بعد منتصف الليل خارج مدى الحجز الحالي.';$('availabilityNote').hidden=false}
+  ev('availability_loaded',null,null,{load_ms:Math.round(performance.now()-started),available_count:slots.filter(x=>x.available).length,slot_count:slots.length});
+  renderSlots();if(!pageReadyLogged){pageReadyLogged=true;ev('page_ready',null,null,{load_ms:Math.round(performance.now()-pageStarted)})}return true;
+ }catch{
+  if(generation!==slotGeneration||v!==venue||ymd(d)!==ymd(date))return false;
+  showSlotStatus('تعذر تحميل المواعيد، حاول تاني.',true);
+  ev('availability_error',null,null,{load_ms:Math.round(performance.now()-started),reason:'rpc_failed'});return false;
+ }
 }
 function renderSlots(){
   let lastPeriod='';
@@ -430,11 +550,11 @@ function renderSlots(){
     const icon=period==='نهار'?'☀️':period==='مساء'?'🌙':'🌘';
     const head=period!==lastPeriod?`<div class="slot-period">${icon} ${period}</div>`:'';
     lastPeriod=period;
-    return head+`<button class="slot ${!s.available?'off':selected===s.op_hour?'on':''}" data-h="${s.op_hour}" aria-pressed="${selected===s.op_hour?'true':'false'}" aria-label="${esc(hourRange(Number(s.hour)))}، ${s.available?Number(s.price).toLocaleString()+' جنيه':'محجوز'}"><span class="slot-range"><bdi>${hourRange(Number(s.hour))}</bdi></span><small>${s.available?Number(s.price).toLocaleString()+' ج':'محجوز'}</small></button>`;
+    return head+`<button class="slot ${!s.available?'off':selected===s.op_hour?'on':''}" data-h="${s.op_hour}" aria-pressed="${selected===s.op_hour?'true':'false'}" aria-label="${esc(hourRange(Number(s.hour)))}، ${s.available?Number(s.price).toLocaleString('en-US')+' جنيه':'محجوز'}"><span class="slot-range"><bdi>${hourRange(Number(s.hour))}</bdi></span><small>${s.available?Number(s.price).toLocaleString('en-US')+' ج':'محجوز'}</small></button>`;
   }).join('');
   document.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{
     const h=Number(b.dataset.h),x=slots.find(z=>z.op_hour===h);
-    if(x?.available)choose(h); else {ev('unavailable_slot_selected',Number(x?.hour??h),null,{calendar_date:x?.calendar_date||null,operating_day:ymd(date)});showRecovery(h,true);}
+    if(submitting)return;if(x?.available)choose(h); else {if(!x)return;selected=null;document.querySelectorAll('.slot.on').forEach(el=>{el.classList.remove('on');el.setAttribute('aria-pressed','false')});$('form').style.display='none';hideBookingDock();updateWhatsApp();ev('unavailable_slot_selected',h,null,{calendar_date:x.calendar_date});showRecovery(h,true);}
   });
   showRecovery(null,false);
 }
@@ -444,7 +564,7 @@ function nearestAvailable(h=null,limit=4){
   return available.sort((a,b)=>Math.abs(a.op_hour-h)-Math.abs(b.op_hour-h)).slice(0,limit);
 }
 function showRecovery(wanted=null,explicit=false){
-  const host=$('recovery');if(!host)return;
+  const host=$('recovery');if(!host)return;const recoveryId=++recoveryGeneration;
   const free=nearestAvailable(wanted,4);
   if(!explicit){
     const n=slots.filter(x=>x.available).length;
@@ -453,17 +573,36 @@ function showRecovery(wanted=null,explicit=false){
     return;
   }
   const x=slots.find(z=>z.op_hour===wanted);
-  const alts=free.map(a=>`<button class="alt-btn" data-alt="${a.op_hour}">${fh(Number(a.hour))} · ${Number(a.price).toLocaleString()} ج</button>`).join('');
+  const alts=free.map(a=>`<button class="alt-btn" data-alt="${a.op_hour}">${fh(Number(a.hour))} · ${Number(a.price).toLocaleString('en-US')} ج</button>`).join('');
   host.innerHTML=`<div class="recovery-title">⏰ ${x?fh(Number(x.hour)):'الميعاد'} محجوز</div><div class="muted">بدل ما نوقف الرحلة، دي أقرب مواعيد متاحة:</div><div class="alt-row">${alts||'<span class="muted">لا يوجد بديل متاح في نفس اليوم التشغيلي.</span>'}</div>${alts?'':'<div class="next-day"><button class="next-btn" id="nextDayBtn">شوف اليوم التشغيلي التالي ←</button></div>'}<button class="interest-btn" id="interestBtn">🔔 مهتم بالميعاد لو فضي</button>`;
-  host.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>choose(Number(b.dataset.alt)));
+  host.querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{ev('alternative_selected',Number(b.dataset.alt),null,{kind:'same_venue'});choose(Number(b.dataset.alt))});
+  if(x&&venues.some(v=>v.id!==venue)){
+    const more=document.createElement('button');more.type='button';more.className='other-venues-btn';more.textContent='شوف نفس الميعاد في ملاعبنا التانية';
+    const results=document.createElement('div');results.className='other-venue-results';results.setAttribute('role','status');
+    host.append(more,results);more.onclick=()=>showOtherVenues(x,more,results,recoveryId);
+  }
   const nb=$('nextDayBtn');if(nb)nb.onclick=showNextOperatingDay;
   const ib=$('interestBtn');if(ib)ib.onclick=()=>captureInterest(wanted,ib);
   host.scrollIntoView({behavior:'smooth',block:'nearest'});
 }
+
+async function showOtherVenues(wanted,button,results,generation){
+ if(submitting)return;
+ const originalVenue=venue,originalDate=new Date(date),day=ymd(originalDate);
+ button.disabled=true;results.textContent='بندور على نفس الميعاد…';
+ ev('alternative_search',wanted.op_hour,null,{kind:'other_venues'});
+ const others=venues.filter(v=>v.id!==originalVenue);
+ const rs=await Promise.all(others.map(async v=>{try{const r=await sb.rpc('pitch_public_availability',{p_venue:v.id,p_date:wanted.calendar_date});if(r.error||r.data?.venue!==v.id||r.data?.date!==wanted.calendar_date)return {v,error:true};return {v,slot:(r.data.slots||[]).find(x=>Number(x.hour)===wanted.hour&&x.available)}}catch{return {v,error:true}}}));
+ if(generation!==recoveryGeneration||venue!==originalVenue||ymd(date)!==day||!results.isConnected)return;
+ results.textContent='';const matches=rs.filter(x=>x.slot);
+ if(!matches.length)results.textContent=rs.some(x=>x.error)?'مش قادرين نتحقق من كل الملاعب دلوقتي. حاول تاني.':'مفيش نفس الميعاد متاح في الملاعب التانية.';
+ for(const item of matches){const b=document.createElement('button');b.type='button';b.className='alt-btn';b.textContent=item.v.name+' · '+hourRange(wanted.hour)+' · '+Number(item.slot.price).toLocaleString('en-US')+' ج';b.onclick=()=>{ev('alternative_selected',wanted.op_hour,null,{kind:'other_venues',destination_venue:item.v.id});switchVenue(item.v.id,wanted.op_hour,day)};results.append(b)}
+ button.disabled=false;
+}
 async function showNextOperatingDay(){
-  const next=new Date(date);next.setDate(next.getDate()+1);
-  date=next;selected=null;$('form').style.display='none';renderDays();ev('date_view');await loadSlots();
-  $('slots').scrollIntoView({behavior:'smooth',block:'start'});
+ if(submitting)return;const next=new Date(date);next.setDate(next.getDate()+1);
+ if(!withinOperatingHorizon(next)){showSlotStatus('وصلت لآخر يوم متاح للحجز.');return}
+ date=next;invalidateSlots();renderDays();ev('date_view');await loadSlots();$('slots').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function captureInterest(opHour,btn){
   const x=slots.find(z=>z.op_hour===opHour);if(!x)return;
@@ -475,86 +614,83 @@ function captureInterest(opHour,btn){
     <input id="interestPhone" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx">
     <div class="interest-actions"><button class="interest-save" id="interestSave">سجل اهتمامي</button><button class="interest-cancel" id="interestCancel">إلغاء</button></div>
   </div>`);
-  $('interestPhone').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,15);
+  $('interestPhone').oninput=e=>e.target.value=phoneDigits(e.target.value);
   $('interestCancel').onclick=()=>{const z=$('interestCapture');if(z)z.remove()};
   $('interestSave').onclick=async()=>{
     const name=$('interestName').value.trim(),phone=normPhone($('interestPhone').value);
     if(!name)return alert('اكتب اسمك');
     if(!/^01\d{9}$/.test(phone))return alert('راجع رقم الموبايل');
-    const save=$('interestSave');save.disabled=true;save.textContent='جارٍ التسجيل…';
-    const {error}=await sb.rpc('pitch_public_capture_interest',{p_venue:venue,p_date:x.calendar_date,p_hour:Number(x.hour),p_name:name,p_phone:phone,p_visit_id:VISIT});
-    if(error){save.disabled=false;save.textContent='سجل اهتمامي';alert('تعذر تسجيل الاهتمام، حاول تاني');return}
-    ev('unavailable_interest',Number(x.hour),null,{calendar_date:x.calendar_date,operating_day:ymd(date),source:'booked_slot',captured:true});
-    btn.disabled=true;btn.classList.add('done');btn.textContent='✓ سجلنا اهتمامك وهنتواصل لو الميعاد فضي';
-    $('interestCapture').remove();
+    const save=$('interestSave'),capture=$('interestCapture'),ctx=trackContext();save.disabled=true;save.textContent='جارٍ التسجيل…';
+    let result;try{result=await sb.rpc('pitch_public_capture_interest',{p_venue:ctx.venue,p_date:x.calendar_date,p_hour:Number(x.hour),p_name:name,p_phone:phone,p_visit_id:VISIT})}catch{result={error:true}}
+    if(result.error){if(save.isConnected){save.disabled=false;save.textContent='سجل اهتمامي';alert('تعذر تسجيل الاهتمام، حاول تاني')}return}
+    ev('unavailable_interest',x.op_hour,null,{calendar_date:x.calendar_date,source:'booked_slot',captured:true},ctx);
+    if(btn.isConnected){btn.disabled=true;btn.classList.add('done');btn.textContent='✓ سجلنا اهتمامك وهنتواصل لو الميعاد فضي';capture.remove()}
   };
 }
 function freeSpan(h){let n=0;for(let x=h;x<h+6;x++){const s=slots.find(z=>z.op_hour===x);if(!s||!s.available)break;n++}return n}
 function choose(h){
-  selected=h;const chosen=slots.find(x=>x.op_hour===h);ev('slot_selected',chosen?Number(chosen.hour):h);renderSlots();
+  if(submitting||!slots.find(x=>x.op_hour===h&&x.available))return;selected=h;const chosen=slots.find(x=>x.op_hour===h);ev('slot_selected',h);renderSlots();
   const mx=freeSpan(h);$('duration').innerHTML=Array.from({length:mx},(_,i)=>`<option value="${i+1}">${i+1} ساعة</option>`).join('');
-  $('duration').value=1;$('form').style.display='block';ev('booking_started',h);updateSummary();
+  $('duration').value=1;$('form').style.display='block';clearField('name');clearField('phone');notifySubmit();ev('booking_started',h);updateSummary();
   $('form').scrollIntoView({behavior:'smooth',block:'start'});
 }
+
 function updateSummary(){
-  if(selected===null){hideBookingDock();return;}
-  const span=Number($('duration').value||1);let total=0;
-  for(let h=selected;h<selected+span;h++)total+=Number(slots.find(s=>s.op_hour===h)?.price||0);
-  const vn=venues.find(v=>v.id===venue)?.name||venue;
-  $('summary').innerHTML=`<b>${esc(vn)}</b><br>${DAYS[date.getDay()]} ${date.getDate()} ${MONTHS[date.getMonth()]} · ${fh(selected%24)} → ${fh((selected+span)%24)}<br><b style="color:var(--booked)">${total.toLocaleString()} جنيه</b>`;
-  const chosen=slots.find(s=>s.op_hour===selected);
-  const actual=chosen?new Date(chosen.calendar_date+'T12:00:00'):date;
-  $('dockVenue').textContent=vn;
-  $('dockDay').textContent=`${DAYS[actual.getDay()]} ${actual.getDate()} ${MONTHS[actual.getMonth()]}`;
-  $('dockTime').textContent=hourRange(selected,span)+(selected%24+span>=24?' · النهاية اليوم التالي':'');
-  $('dockPrice').textContent=total.toLocaleString()+' جنيه';
-  $('bookingDock').hidden=false;document.body.classList.add('has-selection');
+ if(selected===null){hideBookingDock();updateWhatsApp();return}
+ const span=Number($('duration').value||1);let total=0;
+ for(let h=selected;h<selected+span;h++)total+=Number(slots.find(s=>s.op_hour===h)?.price||0);
+ const vn=venues.find(v=>v.id===venue)?.name||venue,chosen=slots.find(s=>s.op_hour===selected),actual=chosen?new Date(chosen.calendar_date+'T12:00:00'):date;
+ const dayLabel=DAYS[actual.getDay()]+' '+actual.getDate()+' '+MONTHS[actual.getMonth()];
+ const timeLabel=hourRange(selected,span)+(selected%24+span>=24?' · النهاية اليوم التالي':'');
+ $('summary').innerHTML='<b>'+esc(vn)+'</b><br>'+dayLabel+' · <bdi>'+esc(timeLabel)+'</bdi><br><b style="color:var(--booked)">'+total.toLocaleString('en-US')+' جنيه</b>';
+ $('dockVenue').textContent=vn;$('dockDay').textContent=dayLabel;$('dockTime').textContent=timeLabel;$('dockPrice').textContent=total.toLocaleString('en-US')+' جنيه';
+ $('bookingDock').hidden=false;document.body.classList.add('has-selection');updateWhatsApp();
 }
+
 $('duration').onchange=updateSummary;
-$('phone').oninput=e=>e.target.value=e.target.value.replace(/\D/g,'').slice(0,15);
+$('name').oninput=()=>{clearField('name');notifySubmit()};
+$('phone').oninput=e=>{e.target.value=phoneDigits(e.target.value);clearField('phone');notifySubmit()};
+function submittingState(value){
+ submitting=value;for(const el of document.querySelectorAll('[data-v],[data-date],.slot,#duration,#dockContinue,#submit,#name,#phone,#details,#rememberConsent,#forgetCustomer'))el.disabled=value;
+ const b=$('submit');if(b)b.textContent=value?'جارٍ الإرسال…':'إرسال طلب الحجز';
+}
 $('submit').onclick=async()=>{
-  const name=$('name').value.trim(),phone=normPhone($('phone').value),span=Number($('duration').value||1);
-  if(!name)return alert('اكتب اسمك');
-  if(!/^01\d{9}$/.test(phone))return alert('راجع رقم الموبايل');
-  const b=$('submit');b.disabled=true;b.textContent='جارٍ الإرسال…';
-  const chosen=slots.find(x=>x.op_hour===selected);
-  if(!chosen){b.disabled=false;b.textContent='إرسال طلب الحجز';return alert('اختار ميعاد متاح');}
-  const requestArgs={p_venue:venue,p_date:chosen.calendar_date,p_hour:Number(chosen.hour),p_span:span,p_name:name,p_phone:phone,p_details:$('details').value.trim()||null,p_sponsor_code:lastClickedSponsor||null};
-  // Guard accidental double taps and ambiguous retries on the same device. Server remains authoritative.
-  const requestFingerprint=[venue,chosen.calendar_date,chosen.hour,span,phone].join('|');
-  const guardKey='cb_pending_request_guard';
-  try{const prev=JSON.parse(sessionStorage.getItem(guardKey)||'null');if(prev?.fingerprint===requestFingerprint&&Date.now()-prev.at<120000){b.disabled=false;b.textContent='إرسال طلب الحجز';alert('طلب بنفس البيانات اتبعت قريب. راجع تأكيده مع الملعب قبل ما تعيد الإرسال.');return}}catch{}
-  ev('booking_submit_attempt',selected,null,{span,...analyticsSession()});
-  let data,error;
-  try{
-    const result=await sb.rpc('pitch_public_submit_booking',requestArgs);
-    data=result.data;error=result.error;
-  }catch(e){error=e}
-  if(error&&!String(error.message||'').match(/SLOT_TAKEN|CUSTOMER_BLOCKED|RATE_LIMITED|INVALID_|OUTSIDE_WORK_HOURS|DATE_OUT_OF_RANGE/)){
-    try{sessionStorage.setItem(guardKey,JSON.stringify({fingerprint:requestFingerprint,at:Date.now(),state:'unknown'}))}catch{}
-    // Network failure is ambiguous: the server may already have accepted the request.
-    b.disabled=false;b.textContent='إرسال طلب الحجز';
-    alert('مش قادرين نتأكد إن الطلب وصل. بلاش تبعت نفس الطلب تاني دلوقتي؛ تواصل مع الملعب للتأكد من حالته.');
-    ev('booking_result_unknown',selected,null,{span,...analyticsSession()});
-    return;
-  }
-  if(error){
-    b.disabled=false;b.textContent='إرسال طلب الحجز';
-    if(String(error.message).includes('SLOT_TAKEN')){ev('slot_lost',selected);alert('الميعاد اتحجز حالًا. هنحدّث لك المواعيد المتاحة.');selected=null;$('form').style.display='none';await loadSlots();}
-    else if(String(error.message).includes('CUSTOMER_BLOCKED'))alert('برجاء التواصل مع الإدارة لإتمام الحجز.');
-    else{ev('booking_error',selected,null,{message:String(error.message||'error').slice(0,100)});alert('حصل خطأ، حاول تاني');}
-    return;
-  }
-  try{sessionStorage.setItem(guardKey,JSON.stringify({fingerprint:requestFingerprint,at:Date.now(),state:'submitted',requestId:data?.id||null}))}catch{}
-  if($('rememberConsent')?.checked)rememberCustomer(name,phone);else{try{localStorage.removeItem('cb_customer')}catch{}}
-  hideBookingDock();
-  ev('booking_submitted',selected,lastClickedSponsor||null,{attributed:!!lastClickedSponsor,request_id:data?.id||null,...analyticsSession()});
-  const actualDate=new Date(chosen.calendar_date+'T12:00:00'),vn=venues.find(v=>v.id===venue)?.name||venue;
-  const shareText=`⚽ يلا يا رجالة، الماتش علينا!\n\n📍 ${vn}\n📅 ${DAYS[actualDate.getDay()]} ${actualDate.getDate()} ${MONTHS[actualDate.getMonth()]}\n🕔 ${fh(Number(chosen.hour))} – ${fh((Number(chosen.hour)+span)%24)}\n\n🔥 مين جاهز ينزل؟\n⏳ الميعاد في انتظار تأكيد الملعب\n\n📲 شوف الملعب والميعاد:`;
-  $('main').innerHTML=`<section class="card success"><div class="ok">⏳</div><h2>تم إرسال طلب الحجز</h2><div class="confidence"><b>في انتظار تأكيد الملعب</b><span>طلبك وصل يا ${esc(name)}، لكنه لسه مش حجز مؤكد. الإدارة هتراجع الموعد وتتواصل معاك عند التأكيد.</span></div><p><b>${esc(vn)}</b><br><b>${DAYS[actualDate.getDay()]} ${actualDate.getDate()} ${MONTHS[actualDate.getMonth()]}</b> · <b>${fh(Number(chosen.hour))}</b> · <b>${span} ساعة</b><br><b style="color:var(--booked)">${Number(data.price).toLocaleString()} جنيه</b></p><div class="success-actions"><button class="btn" id="rebookBtn">⚽ احجز موعد تاني</button><button class="btn share" id="shareBtn">↗ شارك مع صحابك</button></div><p class="muted" style="margin-top:12px">احتفظ بالصفحة لحد ما يوصلك تأكيد الإدارة.</p>${postBookingSponsor()}</section>`;
-  $('rebookBtn').onclick=resetForRebook;$('shareBtn').onclick=()=>shareBooking(shareText,bookingShareUrl(venue,chosen.calendar_date,Number(chosen.hour)));
+ if(submitting)return;
+ const name=$('name').value.trim(),phone=normPhone($('phone').value),span=Number($('duration').value||1);
+ clearField('name');clearField('phone');notifySubmit();
+ const bad=[];if(!name){setFieldError('name','اكتب اسمك');bad.push('name')}if(!/^01\d{9}$/.test(phone)){setFieldError('phone','اكتب رقم موبايل مصري صحيح (11 رقم، يبدأ بـ 01).');bad.push('phone')}
+ if(bad.length){ev('booking_validation_error',selected,null,{fields:bad});$(bad[0]).focus();return}
+ const chosen=slots.find(x=>x.op_hour===selected),ctx=trackContext(),opHour=selected,sponsor=lastClickedSponsor;
+ if(!chosen||!chosen.available||!Number.isInteger(span)||span<1||span>freeSpan(opHour)){notifySubmit('اختار ميعاد متاح ومدة صحيحة.');return}
+ const args={p_venue:ctx.venue,p_date:chosen.calendar_date,p_hour:Number(chosen.hour),p_span:span,p_name:name,p_phone:phone,p_details:$('details').value.trim()||null,p_sponsor_code:sponsor||null};
+ const eventMeta={span,calendar_date:chosen.calendar_date,...analyticsSession()};
+ const fingerprint=[ctx.venue,chosen.calendar_date,chosen.hour,span,phone].join('|'),guardKey='cb_pending_request_guard';
+ try{const prev=DEMO?null:JSON.parse(sessionStorage.getItem(guardKey)||'null');if(prev?.fingerprint===fingerprint&&Date.now()-prev.at<120000){notifySubmit('طلب بنفس البيانات اتبعت قريب. تواصل مع الملعب قبل ما تعيد الإرسال.');ev('booking_duplicate_guard',opHour,null,eventMeta,ctx);return}}catch{}
+ submittingState(true);ev('booking_submit_attempt',opHour,null,eventMeta,ctx);
+ let data,error;try{const r=await sb.rpc('pitch_public_submit_booking',args);data=r.data;error=r.error;if(!error&&(!data?.id||!Number.isFinite(Number(data.price))))error={message:'UNKNOWN_RESPONSE'}}catch(e){error=e}
+ const msg=String(error?.message||'');
+ if(error&&!/SLOT_TAKEN|CUSTOMER_BLOCKED|RATE_LIMITED|INVALID_|NAME_REQUIRED|OUTSIDE_WORK_HOURS|DATE_OUT_OF_RANGE|VENUE_NOT_FOUND/.test(msg)){
+  try{if(!DEMO)sessionStorage.setItem(guardKey,JSON.stringify({fingerprint,at:Date.now(),state:'unknown'}))}catch{}
+  submittingState(false);notifySubmit('مش قادرين نتأكد إن الطلب وصل. بلاش تبعت نفس الطلب تاني دلوقتي؛ تواصل مع الملعب للتأكد من حالته.');
+  ev('booking_result_unknown',opHour,null,eventMeta,ctx);return
+ }
+ if(error){
+  submittingState(false);
+  if(msg.includes('SLOT_TAKEN')){ev('slot_lost',opHour,null,eventMeta,ctx);await loadSlots();showSlotStatus('الميعاد اتحجز حالًا. اختر موعدًا متاحًا من القائمة.')}
+  else if(msg.includes('CUSTOMER_BLOCKED')){notifySubmit('برجاء التواصل مع الإدارة لإتمام الحجز.');ev('booking_error',opHour,null,{...eventMeta,reason:'customer_blocked'},ctx)}
+  else{const reason=msg.match(/RATE_LIMITED|INVALID_DURATION|INVALID_PHONE|NAME_REQUIRED|OUTSIDE_WORK_HOURS|DATE_OUT_OF_RANGE|VENUE_NOT_FOUND/)?.[0]||'request_failed';ev('booking_error',opHour,null,{...eventMeta,reason},ctx);notifySubmit(reason==='RATE_LIMITED'?'طلبات كتير في وقت قصير. استنى شوية أو تواصل مع الملعب.':'تعذر إرسال الطلب، راجع البيانات والميعاد أو تواصل مع الملعب.')}
+  return
+ }
+ try{if(!DEMO)sessionStorage.setItem(guardKey,JSON.stringify({fingerprint,at:Date.now(),state:'submitted',requestId:data.id}))}catch{}
+ if($('rememberConsent')?.checked)rememberCustomer(name,phone,ctx.venue);else{try{if(!DEMO)localStorage.removeItem('cb_customer')}catch{}}
+ hideBookingDock();ev('booking_submitted',opHour,sponsor||null,{...eventMeta,attributed:!!sponsor,request_id:data.id},ctx);
+ const actualDate=new Date(chosen.calendar_date+'T12:00:00'),vn=venues.find(v=>v.id===ctx.venue)?.name||ctx.venue;
+ const dateLabel=DAYS[actualDate.getDay()]+' '+actualDate.getDate()+' '+MONTHS[actualDate.getMonth()],timeLabel=hourRange(opHour,span)+(opHour%24+span>=24?' · النهاية اليوم التالي':'');
+ const shareText='⚽ يلا يا رجالة، الماتش علينا!\n📍 '+vn+'\n📅 '+dateLabel+'\n🕔 '+timeLabel+'\n⏳ الميعاد في انتظار تأكيد الملعب';
+ $('main').innerHTML='<section class="card success"><div class="ok">⏳</div><h2>'+(DEMO?'تم إرسال طلب تجريبي':'تم إرسال طلب الحجز')+'</h2><div class="confidence"><b>'+(DEMO?'لا يوجد حجز حقيقي':'في انتظار تأكيد الملعب')+'</b><span>'+(DEMO?'هذه البيانات لم تُرسل للإدارة.':'طلبك وصل يا '+esc(name)+'، لكنه لسه مش حجز مؤكد. الإدارة هتراجع الموعد وتتواصل معاك عند التأكيد.')+'</span></div><p><b>'+esc(vn)+'</b><br><b>'+dateLabel+'</b> · <bdi>'+esc(timeLabel)+'</bdi> · <b>'+span+' ساعة</b><br><b style="color:var(--booked)">'+Number(data.price).toLocaleString('en-US')+' جنيه</b></p><div class="success-actions"><button class="btn" id="rebookBtn">⚽ احجز موعد تاني في نفس الملعب</button><button class="btn share" id="shareBtn">↗ شارك مع صحابك</button></div><p class="muted" style="margin-top:12px">'+(DEMO?'تجربة آمنة بدون إرسال حقيقي.':'احتفظ بالصفحة لحد ما يوصلك تأكيد الإدارة.')+'</p>'+postBookingSponsor()+'</section>';
+ $('rebookBtn').onclick=resetForRebook;$('shareBtn').onclick=()=>shareBooking(shareText,bookingShareUrl(ctx.venue,chosen.calendar_date,Number(chosen.hour)));
 };
-boot().catch(e=>{console.error(e);$('slotStatus').textContent='حصل خطأ في التحميل. حدّث الصفحة.'});
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA registration unavailable',e)));}
+boot().catch(()=>{ev('page_load_failed',null,null,{reason:'initialization_failed'});showSlotStatus('حصل خطأ في التحميل. حدّث الصفحة.')});
+if(!DEMO&&'serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(e=>console.warn('PWA registration unavailable',e)));}
 </script>
 </body></html>

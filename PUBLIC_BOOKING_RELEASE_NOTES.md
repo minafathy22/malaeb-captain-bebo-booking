@@ -1,0 +1,30 @@
+# Public Booking — Stability & Growth Preview (2026-12-19)
+
+Base: exact Vercel production commit e4e6ae717d0676d05726704876d1fe171db941e2.
+
+## Scope
+- Preserve the existing Arabic RTL design, sponsor placements, three public pitches and request-not-confirmation model.
+- Split entry analytics (page_view) from a successfully displayed availability (page_ready), add load duration/error, validation, WhatsApp, share and alternative-slot diagnostics.
+- Ignore obsolete venue-config and slot responses; clear stale state during navigation; retry availability without stale actions.
+- Calculate the Cairo operational date with Intl.DateTimeFormat; exclude calendar dates outside the backend's calendar-day horizon; use actual dates in overnight request/summary/share.
+- Inline validation, Arabic/Persian digit normalization, selection lock during submission, existing ambiguous-result fingerprint guard.
+- On-demand exact-hour alternatives from other publicly enabled venues; revalidate the chosen venue and time before giving a selectable form.
+- Prefill WhatsApp inquiry with venue/date/time only; do not send names, phone numbers or messages automatically.
+- Explicit opt-in saved last venue and fields, retain 90-day expiry and erase control; fresh consent remains unchecked.
+- Add structured data from verified public venue addresses/maps. No new paid service, no auth or payment changes.
+
+## Safe preview
+Only verified production hostnames use the live client. All other hosts (and ?demo=1) use an in-memory demo client. Preview data is fictional; all booking requests, interest, analytics, WhatsApp and share actions are simulated. Preview does not persist customer details or install the service worker. The canonical and stable production alias remain unchanged.
+
+## Analytics SQL release gate
+The existing extended pitch_public_event RPC silently drops new events. Staged forward and rollback scripts in database/ replace ONLY its allowlist, retaining signature, ownership, grants, rate-limit and write path. They check the live function-definition hash to stop on drift. No database SQL was applied during preview. Do not release the frontend until the forward SQL is reviewed and applied in the intended project. If a later release fails, the old frontend remains compatible with the additive SQL; rollback only if required. No booking/RLS/business-isolation logic is changed.
+
+To preserve measurement comparability, new page_view denotes entry and is venue-neutral. page_ready identifies the selected venue after availability renders. Use the version metadata and release date when comparing pre/post funnel metrics. Browser visits that never execute JavaScript cannot be measured by this client.
+
+## Tests
+- `node tests/public-booking-logic.cjs`: dependency-free mocked RPC/DOM logic checks (15).
+- `node tests/public-booking-preview.cjs`: Playwright regression suite, all network intercepted; requires a working local Chromium binary. Not executed successfully in this environment because the browser binary is missing. Run at 320/375/390/430 widths before production, plus physical iOS Safari/Android QA.
+- Live DB function definition hash matched the staged baseline; SQL scripts have not been executed against a database.
+
+## Release gate
+Review the isolated Preview, run the browser/device tests, approve the staged SQL separately, verify allowed events in an isolated DB, and only then release the exact reviewed commit and verify the production alias. No real test booking or production modification is authorized by this preview release.
