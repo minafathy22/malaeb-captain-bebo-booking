@@ -31,3 +31,6 @@ The staged slot-safety migration and rollback preserve existing request and avai
 
 ## Release gate
 Review the isolated Preview, run the browser/device tests, approve both staged SQL scripts separately, verify allowed events in an isolated DB, and only then release the exact reviewed commit and verify the production alias. No real test booking or production modification is authorized by this preview release.
+
+## Supplementary isolated QA
+The protected Vercel Preview was manually exercised in Chrome: unavailable slot, other-venue alternative, actual overnight date, two-hour total, inline invalid fields, Arabic digits, simulated submission, and repeat booking. No live request was sent. The branch includes an opt-in-by-branch GitHub Actions regression workflow on a standard hosted runner and isolated PostgreSQL 17.6 service, with synthetic fixture tables and no project secrets. It tests execution of exact staged functions, guarded rollback and slot/analytics behavior; it does not reproduce the full Supabase policy/trigger environment. Physical mobile layout and full production-equivalent database integration remain separate release gates.

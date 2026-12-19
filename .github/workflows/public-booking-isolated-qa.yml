@@ -1,0 +1,34 @@
+name: Public booking isolated QA
+on:
+  push:
+    branches: [feature/public-booking-growth-20261219]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_USER: qa
+          POSTGRES_PASSWORD: synthetic-only
+          POSTGRES_DB: isolated_booking_qa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U qa -d isolated_booking_qa"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: qa
+      PGPASSWORD: synthetic-only
+      PGDATABASE: isolated_booking_qa
+    steps:
+      - uses: actions/checkout@v4
+      - name: Client logic
+        run: node tests/public-booking-logic.cjs
+      - name: Isolated PostgreSQL 17.6 migration and rollback
+        run: bash tests/public-booking-isolated-db.sh
