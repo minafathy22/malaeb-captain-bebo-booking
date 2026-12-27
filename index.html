@@ -238,11 +238,25 @@ body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.
 .other-venue-results{margin-top:8px}.other-venue-results .alt-btn{white-space:normal;text-align:right}
 .availability-note{font-size:.74rem;color:var(--chalk-dim);margin:6px 0}
 #phone{direction:ltr;text-align:right}
+
+/* Optional advertising measurement; absent until a verified Pixel is enabled. */
+.meta-privacy[hidden],.meta-privacy-settings[hidden]{display:none!important}
+.meta-privacy{max-width:610px;margin:12px auto 0;padding:12px 16px;background:var(--panel);border:1px solid var(--turf-line);border-radius:12px;color:var(--chalk);font-size:.82rem;line-height:1.5}
+.meta-privacy-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.meta-privacy-actions button{flex:1;min-height:36px;border:1px solid var(--turf-line);border-radius:8px;padding:6px 10px;background:var(--night);color:var(--chalk);font:inherit;cursor:pointer}
+.meta-privacy-actions button:first-child{background:var(--turf)}
+.meta-privacy-settings{display:block;margin:0 auto 96px;border:0;background:none;color:var(--chalk-dim);font:inherit;font-size:.78rem;cursor:pointer;text-decoration:underline}
+@media(max-width:640px){.meta-privacy{margin:12px 16px 0}}
+
 </style></head><body>
 <div id="previewNotice" class="preview-notice" hidden>نسخة تجريبية — المواعيد والأسعار للعرض فقط. لا تُرسل حجوزات أو رسائل حقيقية.</div>
 
 <header class="hero"><div class="hero-inner"><span class="hero-kicker">الكورة تجمعنا</span><h1 class="brand">⚽ ملاعب كابتن بيبو</h1><p>لمّ فريقك… واختار ميعادكم</p><a class="hero-book" href="#bookingStart">شوف المواعيد المتاحة ←</a><div class="hero-note">اختار الميعاد · ابعت طلبك · استنى تأكيد الملعب</div></div></header>
 
+<section id="metaPrivacy" class="meta-privacy" aria-label="إعدادات قياس الإعلانات" hidden>
+  <div>نقدر نقيس نتائج إعلانات فيسبوك باستخدام ملفات تعريف الارتباط. ده اختياري ومش بيأثر على الحجز.</div>
+  <div class="meta-privacy-actions"><button type="button" id="metaAllow">أوافق</button><button type="button" id="metaDeny">رفض</button></div>
+</section>
 <main class="wrap" id="main"><nav class="journey" aria-label="خطوات الحجز"><span><b>١</b> الملعب</span><span><b>٢</b> اليوم والساعة</span><span><b>٣</b> طلب الحجز</span></nav>
 
   <!-- Ad slot 1: hero rail — small cards, clearly tagged, above the fold but not blocking the flow -->
@@ -278,6 +292,7 @@ body.has-selection .wrap{padding-bottom:240px}body.has-selection .wa-float,body.
   <div id="adFooter" class="partner-zone"></div>
 
 </main>
+<button type="button" id="metaPrivacySettings" class="meta-privacy-settings" hidden>إعدادات قياس الإعلانات</button>
 <aside id="bookingDock" class="booking-dock" aria-label="ملخص الميعاد المختار" hidden>
  <div class="dock-inner"><div class="dock-copy" role="status" aria-live="polite"><b id="dockVenue"></b><span id="dockDay"></span><span id="dockTime"></span></div><div class="dock-action"><strong id="dockPrice"></strong><button type="button" id="dockContinue">كمّل طلب الحجز ←</button></div></div>
 </aside>
@@ -295,6 +310,66 @@ const LIVE_HOSTS=new Set(['publicbooking.vercel.app','publicbooking-mal3ab.verce
 const Q=new URLSearchParams(location.search);
 const DEMO=!LIVE_HOSTS.has(location.hostname)||Q.get('demo')==='1';
 const APP_VERSION='public-booking-2026-12-readiness';
+
+/* META PIXEL START — keep disabled until the Ads account has verified ownership/access.
+   No URLs, names, phones, booking IDs or prices are passed as event parameters.
+   Lead means a successfully submitted pending booking request, not a confirmed booking. */
+const META_PIXEL_CONFIG=Object.freeze({enabled:false,id:''});
+function createMetaMeasurement(config){
+  const isEnabled=!!config.enabled&&/^\d{10,20}$/.test(config.id)&&!DEMO&&location.hostname==='publicbooking.vercel.app';
+  const consentKey='cb_meta_ads_consent_v1';
+  let consent=false,initialized=false,pageViewed=false;
+  const leads=new Set();
+  function load(){
+    if(!isEnabled||!consent)return false;
+    try{
+      if(!initialized){
+        if(!window.fbq){
+          const q=function(){q.callMethod?q.callMethod.apply(q,arguments):q.queue.push(arguments)};
+          q.push=q;q.loaded=true;q.version='2.0';q.queue=[];
+          window.fbq=q;if(!window._fbq)window._fbq=q;
+          const script=document.createElement('script');
+          script.async=true;script.src='https://connect.facebook.net/en_US/fbevents.js';
+          document.head.appendChild(script);
+        }
+        window.fbq('set','autoConfig',false,config.id);
+        window.fbq('init',config.id);
+        initialized=true;
+      }
+      window.fbq('consent','grant');
+      if(!pageViewed){window.fbq('trackSingle',config.id,'PageView');pageViewed=true}
+      return true;
+    }catch{return false}
+  }
+  function choose(allow){
+    if(!isEnabled)return;
+    consent=allow===true;
+    try{localStorage.setItem(consentKey,consent?'yes':'no')}catch{}
+    const panel=$('metaPrivacy');if(panel)panel.hidden=true;
+    if(consent)load();
+    else if(initialized){try{window.fbq('consent','revoke')}catch{}}
+  }
+  function setup(){
+    if(!isEnabled)return;
+    const panel=$('metaPrivacy'),settings=$('metaPrivacySettings');
+    if(!panel||!settings)return;
+    let saved=null;try{saved=localStorage.getItem(consentKey)}catch{}
+    $('metaAllow').onclick=()=>choose(true);
+    $('metaDeny').onclick=()=>choose(false);
+    settings.onclick=()=>{panel.hidden=false;panel.scrollIntoView({block:'nearest'})};
+    settings.hidden=false;panel.hidden=saved==='yes'||saved==='no';
+    if(saved==='yes'){consent=true;load()}
+  }
+  function lead(requestId){
+    if(!isEnabled||!consent||!requestId||leads.has(String(requestId)))return;
+    try{if(load()){window.fbq('trackSingle',config.id,'Lead');leads.add(String(requestId))}}catch{}
+  }
+  return {setup,lead};
+}
+const metaMeasurement=createMetaMeasurement(META_PIXEL_CONFIG);
+metaMeasurement.setup();
+/* META PIXEL END */
+
 const cairoFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
 function makeDemoClient(){
   const pitches=[{id:'rey',name:'ملعب الري',address:'ملعب الري بالمظلات'},{id:'shobra_big',name:'شبرا القومية الكبير',address:'ملعب شبرا القومية'},{id:'shobra_small',name:'شبرا القومية الصغير',address:'ملعب شبرا القومية'}];
@@ -690,6 +765,7 @@ $('submit').onclick=async()=>{
  try{if(!DEMO)sessionStorage.setItem(guardKey,JSON.stringify({fingerprint,at:Date.now(),state:'submitted',requestId:data.id}))}catch{}
  if($('rememberConsent')?.checked)rememberCustomer(name,phone,ctx.venue);else{try{if(!DEMO)localStorage.removeItem('cb_customer')}catch{}}
  hideBookingDock();ev('booking_submitted',opHour,sponsor||null,{...eventMeta,attributed:!!sponsor,request_id:data.id},ctx);
+ try{metaMeasurement.lead(data.id)}catch{}
  const actualDate=new Date(chosen.calendar_date+'T12:00:00'),vn=venues.find(v=>v.id===ctx.venue)?.name||ctx.venue;
  const dateLabel=DAYS[actualDate.getDay()]+' '+actualDate.getDate()+' '+MONTHS[actualDate.getMonth()],timeLabel=hourRange(opHour,span)+(opHour%24+span>=24?' · النهاية اليوم التالي':'');
  const shareText='⚽ يلا يا رجالة، الماتش علينا!\n📍 '+vn+'\n📅 '+dateLabel+'\n🕔 '+timeLabel+'\n⏳ الميعاد في انتظار تأكيد الملعب';
