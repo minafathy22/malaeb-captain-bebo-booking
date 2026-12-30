@@ -176,7 +176,7 @@ details summary{cursor:pointer;color:var(--chalk-dim);margin-top:10px;font-size:
 .partner-hero .media{width:100%;height:190px;object-fit:cover;display:block;opacity:.78}
 .partner-hero .shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,15,9,.94) 0%,rgba(5,15,9,.3) 60%,rgba(5,15,9,.08) 100%)}
 .partner-hero .content{position:absolute;right:15px;left:15px;bottom:14px;display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
-.partner-hero .brandline{display:flex;align-items:center;gap:9px;margin-bottom:5px}.partner-hero .logo{width:42px;height:42px;border-radius:10px;object-fit:cover;background:#fff}.partner-hero h3{font:900 1.05rem var(--display);margin:0}.partner-hero p{font-size:.78rem;color:#e7eee9;line-height:1.55;margin:2px 0 0}
+.partner-hero .brandline{display:flex;align-items:center;gap:9px;margin-bottom:5px}.partner-hero .logo{width:56px;height:56px;border-radius:10px;object-fit:contain;background:#fff}.partner-hero h3{font:900 1.05rem var(--display);margin:0}.partner-hero p{font-size:.78rem;color:#e7eee9;line-height:1.55;margin:2px 0 0}
 .partner-cta{background:var(--booked);color:#111;padding:10px 12px;border-radius:10px;font:900 .76rem var(--display);white-space:nowrap}
 .partner-badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.68);color:#fff;padding:4px 8px;border-radius:8px;font-size:.62rem;font-weight:800}
 .partner-strip{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #ffffff24;border-radius:15px;background:var(--panel);color:var(--chalk);text-decoration:none;box-shadow:0 7px 22px #0002}
@@ -394,12 +394,12 @@ function sponsorLogo(x){return safeUrl(x.logo_url)==='#'?'':safeUrl(x.logo_url)}
 function premiumSponsor(x,place='hero'){
  const media=sponsorMedia(x),logo=sponsorLogo(x),name=esc(x.name||'راعي كابتن بيبو'),copy=esc(x.copy||'عرض خاص لعملاء ملاعب كابتن بيبو'),cta=esc(x.cta||'استفد من العرض');
  return `<a class="partner-hero" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer" data-sp="${esc(x.id)}" data-place="${place}">
-   ${media?`<img class="media" src="${media}" alt="${name}" referrerpolicy="no-referrer">`:''}<div class="shade"></div><span class="partner-badge">إعلان · شريك كابتن بيبو</span>
-   <div class="content"><div><div class="brandline">${logo?`<img class="logo" src="${logo}" alt="">`:''}<h3>${name}</h3></div><p>${copy}</p></div><span class="partner-cta">${cta} ↗</span></div></a>`;
+   ${media&&media!==logo?`<img class="media" src="${esc(media)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:''}<div class="shade"></div><span class="partner-badge">إعلان · شريك كابتن بيبو</span>
+   <div class="content"><div><div class="brandline">${logo?`<img class="logo" src="${esc(logo)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:''}<h3>${name}</h3></div><p>${copy}</p></div><span class="partner-cta">${cta} ↗</span></div></a>`;
 }
 function compactSponsor(x,place='mid'){
  const media=sponsorLogo(x)||sponsorMedia(x),name=esc(x.name||''),copy=esc(x.copy||''),cta=esc(x.cta||'اعرف أكتر');
- return `<a class="partner-strip" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer" data-sp="${esc(x.id)}" data-place="${place}">${media?`<img src="${media}" alt="${name}" referrerpolicy="no-referrer">`:''}<span class="copy"><b>برعاية ${name}</b><small>${copy}</small></span><span class="partner-cta">${cta} ↗</span></a>`;
+ return `<a class="partner-strip" href="${safeUrl(x.url)}" target="_blank" rel="noopener noreferrer" data-sp="${esc(x.id)}" data-place="${place}">${media?`<img src="${esc(media)}" alt="" referrerpolicy="no-referrer" onerror="this.style.display='none'">`:''}<span class="copy"><b>برعاية ${name}</b><small>${copy}</small></span><span class="partner-cta">${cta} ↗</span></a>`;
 }
 const sponsorSeen=new Set(),sponsorTimers=new Map();
 const sponsorObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
